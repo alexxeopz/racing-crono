@@ -13,6 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Racing Crono">
+<script data-goatcounter="https://racingcrono.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -151,6 +152,7 @@ details ul{margin:4px 0 0;padding-left:18px}
       <li>Arrastra la regla para moverte milésima a milésima. Las líneas verdes de arriba muestran dónde cambia la imagen.</li>
       <li>El tiempo aparece sobre el video, así sale en tu captura de pantalla.</li>
       <li>Con teclado: ← → 1 milésima, Shift + flecha 10, ↑ ↓ 1 cuadro, espacio reproduce.</li>
+      <li>La app cuenta las visitas de forma anónima, sin cookies ni datos personales, para saber cuánta gente la usa. Tus videos nunca salen de tu celular.</li>
     </ul>
   </details>
 </section>
@@ -233,10 +235,13 @@ document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target
   const k={ArrowRight:()=>nudge(e.shiftKey?10:1),ArrowLeft:()=>nudge(e.shiftKey?-10:-1),ArrowUp:()=>frame(1),ArrowDown:()=>frame(-1),' ':()=>$('#play').click()}[e.key];
   if(k){k();e.preventDefault()}});
 markTxt();upd();
+const gc=(path,title)=>{let n=0;const go=()=>{try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path,title,event:true});else if(n++<8)setTimeout(go,1500)}catch(_){}};go()};
+try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)gc('abierta-desde-icono','Abierta como app instalada')}catch(_){}
+v.addEventListener('loadedmetadata',()=>gc('video-abierto','Video abierto'));
 let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').style.display=''});
 $('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#install').style.display='none'};
-window.addEventListener('appinstalled',()=>{$('#install').style.display='none'});
+window.addEventListener('appinstalled',()=>{$('#install').style.display='none';gc('app-instalada','App instalada')});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
