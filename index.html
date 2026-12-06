@@ -126,6 +126,7 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
 details ul{margin:4px 0 0;padding-left:18px}
 @media(max-width:380px){.pad5{grid-template-columns:repeat(5,minmax(0,1fr))}.k-ms small{display:none}}
 .openmini{display:none}
+.ver{font-size:11px;color:#6d6156;text-align:center}
 .k-rot{min-height:44px;font-size:15px;color:var(--mut);background:transparent;border:1px solid var(--line)}
 /* Celular girado: todo en una pantalla, sin mover nada */
 @media (orientation:landscape) and (max-height:560px){
@@ -155,6 +156,7 @@ details ul{margin:4px 0 0;padding-left:18px}
   .fps input{width:36px;font-size:16px}
   .k-mark,.k-clear{min-height:42px;font-size:15px}
   .k-rot{min-height:34px;font-size:13px}
+  .ver{font-size:10px}
 }
 </style>
 <section class="console" aria-label="Controles">
@@ -193,6 +195,7 @@ details ul{margin:4px 0 0;padding-left:18px}
       <li>La app cuenta las visitas de forma anónima, sin cookies ni datos personales, para saber cuánta gente la usa. Tus videos nunca salen de tu celular.</li>
     </ul>
   </details>
+  <div class="ver">Racing Crono · versión 6</div>
 </section>
 </main>
 
@@ -291,7 +294,12 @@ let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').style.display=''});
 $('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#install').style.display='none'};
 window.addEventListener('appinstalled',()=>{$('#install').style.display='none';gc('app-instalada','App instalada')});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  const had=!!navigator.serviceWorker.controller;let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloading){reloading=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{});
+}
 }
 </script>
 </body>
