@@ -1,5 +1,5 @@
 // Racing Crono: funciona sin internet. Cambia VERSION en cada actualización.
-const VERSION = 'rc-v6';
+const VERSION = 'rc-v7';
 const APP = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP)).then(() => self.skipWaiting()));

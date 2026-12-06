@@ -77,6 +77,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .trial b{background:var(--lime);color:#10200a;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;white-space:nowrap}
 </style>
 <div class="trial" role="note"><b>GRATIS</b><span>Versión de prueba gratuita</span></div>
+<div class="ios" id="ios" hidden>
+  <div><b>Instálala en tu iPhone:</b> toca <span class="ic">•••</span> o <span class="ic">Compartir ⬆</span> → <b>Agregar a pantalla de inicio</b> → <b>Agregar</b>. Después ábrela desde el ícono.</div>
+  <button id="iosx" aria-label="Cerrar aviso">✕</button>
+</div>
+<style>
+.ios{display:flex;gap:10px;align-items:flex-start;padding:10px max(3vw,12px);background:#2a1f12;color:#f4ede4;font-size:14px;line-height:1.4;border-bottom:1px solid #4a3620}
+.ios[hidden]{display:none}
+.ios b{color:#ffb27f}
+.ios .ic{display:inline-block;background:#3a2c1c;border-radius:6px;padding:0 6px;white-space:nowrap}
+.ios button{flex:none;min-height:32px;width:32px;padding:0;background:transparent;color:var(--mut);font-size:16px}
+@media (orientation:landscape) and (max-height:560px){.ios{display:none}}
+</style>
 <main class="app">
 <section>
   <div class="stage" id="stage">
@@ -195,7 +207,7 @@ details ul{margin:4px 0 0;padding-left:18px}
       <li>La app cuenta las visitas de forma anónima, sin cookies ni datos personales, para saber cuánta gente la usa. Tus videos nunca salen de tu celular.</li>
     </ul>
   </details>
-  <div class="ver">Racing Crono · versión 6</div>
+  <div class="ver">Racing Crono · versión 7</div>
 </section>
 </main>
 
@@ -290,6 +302,11 @@ markTxt();upd();
 const gc=(path,title)=>{let n=0;const go=()=>{try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path,title,event:true});else if(n++<8)setTimeout(go,1500)}catch(_){}};go()};
 try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)gc('abierta-desde-icono','Abierta como app instalada')}catch(_){}
 v.addEventListener('loadedmetadata',()=>gc('video-abierto','Video abierto'));
+try{const ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  let closed=false;try{closed=localStorage.getItem('rc_ios_x')==='1'}catch(_){}
+  if(isIOS&&!standalone&&!closed)$('#ios').hidden=false;
+  $('#iosx').onclick=()=>{$('#ios').hidden=true;try{localStorage.setItem('rc_ios_x','1')}catch(_){}}}catch(_){}
 let deferred=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').style.display=''});
 $('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#install').style.display='none'};
