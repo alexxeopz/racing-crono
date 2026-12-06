@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Racing Crono</title>
+<meta name="theme-color" content="#0e0c0a">
+<meta name="description" content="Cronometraje por video, cuadro a cuadro y milésima a milésima, para carreras.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Racing Crono">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: professional timing instrument used at the track, readable in sunlight, one thumb.
+   IDEA: the judge's photo-finish booth: dark console, lit readout, a measuring tape under the image.
+   PICTURE: the race video itself with the lime time burned in, and the millimetre ruler beneath.
+   COLOUR and TYPE: console black-brown, lime readout, track-orange for the mark; Barlow Condensed numerals.
+   LAYOUT: phone: bar, video, ruler, readout, control pad. Wide: video left, console right. */
+:root{color-scheme:dark;--bg:#0e0c0a;--panel:#191512;--key:#251f1a;--key2:#30281f;--line:#3a3027;--ink:#f4ede4;--mut:#a3968a;--lime:#b9f27c;--org:#ff6a2b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+button,select,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:14px;background:var(--key);font-weight:700;font-size:16px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .12s,transform .08s}
+button:active{transform:scale(.97);background:var(--key2)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:10px max(3vw,12px);border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(14,12,10,.92);backdrop-filter:blur(8px);z-index:5}
+.brand{display:flex;align-items:center;gap:8px;font:800 26px/1 "Barlow Condensed",sans-serif;letter-spacing:.3px}
+.brand svg{width:30px;height:30px}
+.brand em{font-style:normal;color:var(--lime)}
+.top .sp{flex:1}
+.openbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--org);color:#fff;font-weight:700;cursor:pointer}
+.openbtn svg{width:18px;height:18px}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="18" r="11" fill="none" stroke="#b9f27c" stroke-width="3"/><rect x="13" y="2" width="6" height="4" rx="1.5" fill="#b9f27c"/><path d="M16 18 L16 11" stroke="#ff6a2b" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="18" r="2.2" fill="#ff6a2b"/></svg>Racing<em>Crono</em></div>
+  <span class="sp"></span>
+  <button id="install" style="display:none;min-height:44px;padding:0 14px;background:var(--key2)">Instalar</button>
+  <label class="openbtn" for="file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/><path d="M12 4v11M7 9l5-5 5 5"/></svg><span id="openTxt">Abrir video</span></label>
+  <input type="file" id="file" accept="video/*" hidden>
+</header>
+
+<style>
+.app{max-width:1280px;margin:0 auto;padding:12px max(3vw,12px) 28px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.app{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start}.console{position:sticky;top:76px}}
+.stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;border:1px solid var(--line)}
+.stage video{width:100%;height:100%;object-fit:contain;display:none}
+.stage.on video{display:block}.stage.on .empty{display:none}
+.empty{text-align:center;padding:20px;color:var(--mut)}
+.empty svg{width:clamp(70px,14vw,110px);height:auto;opacity:.9}
+.empty h2{font:700 clamp(22px,4vw,30px)/1.1 "Barlow Condensed",sans-serif;color:var(--ink);margin:10px 0 4px}
+.empty p{margin:0 auto;max-width:34ch;font-size:14px}
+.ov{position:absolute;left:10px;bottom:10px;display:none;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}
+.stage.on .ov{display:flex}
+.ov b{font:800 clamp(26px,5.5vw,44px)/1 "Barlow Condensed",sans-serif;color:var(--lime);background:rgba(0,0,0,.75);padding:4px 10px;border-radius:8px;font-variant-numeric:tabular-nums}
+.ov span{font:600 13px/1 "Barlow Condensed",sans-serif;color:#fff;background:rgba(0,0,0,.65);padding:4px 8px;border-radius:6px;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.ruler{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin-top:10px}
+.ruler button{min-height:76px;font-size:20px;background:var(--panel);border:1px solid var(--line)}
+.rwrap{height:76px;background:#070605;border:1px solid var(--line);border-radius:14px;position:relative;touch-action:none;cursor:ew-resize;overflow:hidden}
+.rwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+#scrub{width:100%;margin:12px 0 0;accent-color:var(--org);height:28px}
+</style>
+<main class="app">
+<section>
+  <div class="stage" id="stage">
+    <video id="vid" playsinline muted preload="auto"></video>
+    <div class="ov"><b id="ovrel"></b><span id="ovabs"></span></div>
+    <label class="empty" for="file">
+      <svg viewBox="0 0 120 70" aria-hidden="true"><path d="M4 64 L40 14 M30 64 L54 14 M56 64 L68 14 M82 64 L82 14 M108 64 L96 14" stroke="#3a3027" stroke-width="2.5" stroke-linecap="round"/><path d="M12 54 H112" stroke="#f4ede4" stroke-width="3" stroke-dasharray="6 6"/><circle cx="92" cy="22" r="12" fill="none" stroke="#b9f27c" stroke-width="3"/><path d="M92 22 V15" stroke="#ff6a2b" stroke-width="3" stroke-linecap="round"/><rect x="89" y="6" width="6" height="4" rx="1.5" fill="#b9f27c"/></svg>
+      <h2>Abre el video de la carrera</h2>
+      <p>Para una medición más precisa, graba el video en la mejor resolución que tenga tu celular.</p>
+    </label>
+  </div>
+  <div class="ruler">
+    <button data-ms="-1" aria-label="Menos una milésima">◀</button>
+    <div class="rwrap" id="rwrap"><canvas id="ruler" aria-label="Regla de milésimas: arrastra para moverte"></canvas></div>
+    <button data-ms="1" aria-label="Más una milésima">▶</button>
+  </div>
+  <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Posición del video">
+</section>
+
+<style>
+.console{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px}
+.read{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;padding:4px 2px 8px;border-bottom:1px solid var(--line)}
+.read small{display:block;color:var(--mut);font-size:13px;font-weight:600}
+.big{font-size:clamp(54px,11vw,80px);font-weight:800;line-height:.9;color:var(--lime)}
+.meta{margin-left:auto;text-align:right;color:var(--mut);font-size:14px;line-height:1.5}
+.meta b{color:var(--ink);font-weight:600}
+.pad{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pad5{display:grid;gap:8px;grid-template-columns:1fr 1.4fr 1.1fr 1.4fr 1fr}
+.pad button,.pad5 button{min-height:56px}
+.k-fr{background:var(--key2);font-size:18px}
+.k-ms small{display:block;font-size:11px;color:var(--mut);font-weight:600;line-height:1}
+.k-play{background:var(--ink);color:var(--bg);font-size:22px}
+.k-play:active{background:#d8cfc4}
+.lbl{font-size:12px;color:var(--mut);font-weight:700;margin:4px 2px -2px}
+.seg{display:flex;background:var(--key);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:42px;background:transparent;border-radius:10px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.fps{display:flex;align-items:center;gap:6px;background:var(--key);border-radius:12px;padding:0 10px;min-height:48px;color:var(--mut);font-size:13px;font-weight:700}
+.fps input{width:56px;background:transparent;border:0;font:700 18px "Barlow Condensed",sans-serif;color:var(--ink);text-align:right}
+.mark{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.k-mark{background:var(--org);color:#fff;min-height:58px;font-size:17px}
+.k-mark:active{background:#e55a20}
+.k-clear{padding:0 16px;color:var(--mut)}
+details{color:var(--mut);font-size:14px}
+summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+details ul{margin:4px 0 0;padding-left:18px}
+@media(max-width:380px){.pad5{grid-template-columns:repeat(5,minmax(0,1fr))}.k-ms small{display:none}}
+</style>
+<section class="console" aria-label="Controles">
+  <div class="read">
+    <div><small id="relLbl">Tiempo del video</small><div class="big num" id="rel">00:00.000</div></div>
+    <div class="meta">Video <b class="num" id="abs">00:00.000</b><br>Cuadro <b class="num" id="fr">0</b> · <span id="prec" class="num">16,7 ms</span></div>
+  </div>
+  <div class="pad">
+    <button class="k-fr" data-fr="-1">−1 cuadro</button><button class="k-fr" data-fr="1">+1 cuadro</button>
+  </div>
+  <div class="pad5">
+    <button class="num" data-ms="-10">−10</button>
+    <button class="k-ms" data-ms="-1">−1<small>milésima</small></button>
+    <button class="k-play" id="play" aria-label="Reproducir">▶</button>
+    <button class="k-ms" data-ms="1">+1<small>milésima</small></button>
+    <button class="num" data-ms="10">+10</button>
+  </div>
+  <div class="opts">
+    <div><div class="lbl">Velocidad</div>
+      <div class="seg" id="rate"><button data-r="0.1" aria-pressed="false">0,1×</button><button data-r="0.25" aria-pressed="false">0,25×</button><button data-r="0.5" aria-pressed="false">0,5×</button><button data-r="1" aria-pressed="true">1×</button></div></div>
+    <label class="fps">FPS<input id="fps" type="number" min="10" max="1000" step="1" value="60" inputmode="numeric"></label>
+  </div>
+  <div class="mark">
+    <button class="k-mark" id="t0">Marcar apertura de puertas</button>
+    <button class="k-clear" id="t0x" aria-label="Quitar apertura">Quitar</button>
+  </div>
+  <details>
+    <summary>Cómo usarla</summary>
+    <ul>
+      <li>Detén el video en el cuadro donde la puerta empieza a moverse y toca <b>Marcar apertura</b>. Desde ahí el tiempo cuenta desde la apertura.</li>
+      <li>Arrastra la regla para moverte milésima a milésima. Las líneas verdes de arriba muestran dónde cambia la imagen.</li>
+      <li>El tiempo aparece sobre el video, así sale en tu captura de pantalla.</li>
+      <li>Con teclado: ← → 1 milésima, Shift + flecha 10, ↑ ↓ 1 cuadro, espacio reproduce.</li>
+    </ul>
+  </details>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const v=$('#vid'),fpsIn=$('#fps');
+const hasRVFC='requestVideoFrameCallback' in HTMLVideoElement.prototype;
+let media=0,pos=0,t0=null,fpsSamples=[];const PX=7;
+const fps=()=>Math.max(1,+fpsIn.value||60);
+const clock=t=>{const m=Math.floor(t/60),sec=t-m*60;return String(m).padStart(2,'0')+':'+sec.toFixed(3).padStart(6,'0')};
+const fmt=s=>(s<0?'−':'')+Math.abs(s).toFixed(3)+' s';
+const fno=t=>Math.floor(t*fps()+1e-6);
+
+function onFrame(_,m){media=m.mediaTime;if(!v.paused)pos=m.mediaTime;
+  if(!v.paused&&m.presentedFrames&&v.playbackRate===1){fpsSamples.push([m.mediaTime,m.presentedFrames]);if(fpsSamples.length>40)fpsSamples.shift();
+    if(fpsSamples.length>20){const a=fpsSamples[0],b=fpsSamples.at(-1);const f=(b[1]-a[1])/(b[0]-a[0]);
+      const best=[24,25,30,48,50,60,90,120,240].reduce((p,c)=>Math.abs(c-f)<Math.abs(p-f)?c:p);
+      if(Math.abs(best-f)/best<.08&&+fpsIn.value!==best)fpsIn.value=best}}
+  upd();v.requestVideoFrameCallback(onFrame)}
+if(hasRVFC)v.requestVideoFrameCallback(onFrame);
+
+function upd(){if(!v.paused&&!hasRVFC)pos=v.currentTime;const t=pos,f=fps();
+  $('#abs').textContent=clock(t);$('#fr').textContent=fno(t);
+  $('#relLbl').textContent=t0==null?'Tiempo del video':'Desde la apertura';
+  $('#rel').textContent=t0==null?clock(t):fmt(t-t0);
+  $('#ovrel').textContent=t0==null?clock(t):fmt(t-t0);
+  $('#ovabs').textContent=t0==null?'cuadro '+fno(t):'desde la apertura · video '+clock(t);
+  $('#prec').textContent='imagen cada '+(1000/f).toFixed(1).replace('.',',')+' ms';
+  if(v.duration)$('#scrub').value=Math.round(t/v.duration*1000);
+  $('#play').textContent=v.paused?'▶':'❚❚';drawRuler()}
+function seek(t){v.pause();pos=Math.round(Math.min(Math.max(0,t),v.duration||0)*1000)/1000;v.currentTime=pos;upd()}
+function nudge(ms){if(v.src)seek(pos+ms/1000)}
+function frame(n){if(!v.src)return;const f=fps(),k=fno(pos)+n;seek(Math.ceil(k/f*1000+0.5)/1000)}
+
+const cv=$('#ruler'),rw=$('#rwrap');
+function drawRuler(){const W=rw.clientWidth,H=rw.clientHeight,d=devicePixelRatio||1;if(!W)return;
+  if(cv.width!==W*d||cv.height!==H*d){cv.width=W*d;cv.height=H*d}
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+  const cms=pos*1000,half=W/2/PX,fr=1000/fps();
+  g.fillStyle='rgba(185,242,124,.9)';
+  for(let k=Math.floor((cms-half)/fr);k*fr<=cms+half;k++){const x=W/2+(k*fr-cms)*PX;g.fillRect(x-1,0,2,H*.2)}
+  g.font='600 13px "Barlow Condensed",sans-serif';g.textAlign='center';
+  for(let m=Math.ceil(cms-half);m<=cms+half;m++){const x=Math.round(W/2+(m-cms)*PX)+.5;
+    const big=m%10===0,lab=m%50===0;g.strokeStyle=big?'#f4ede4':'rgba(244,237,228,.4)';g.lineWidth=big?1.5:1;
+    g.beginPath();g.moveTo(x,H);g.lineTo(x,H-(lab?34:big?24:12));g.stroke();
+    if(lab&&m>=0){g.fillStyle='#cbbfb3';g.fillText((m/1000).toFixed(3),x,H-39)}}
+  const grd=g.createLinearGradient(0,0,W,0);grd.addColorStop(0,'rgba(7,6,5,.95)');grd.addColorStop(.18,'rgba(7,6,5,0)');grd.addColorStop(.82,'rgba(7,6,5,0)');grd.addColorStop(1,'rgba(7,6,5,.95)');
+  g.fillStyle=grd;g.fillRect(0,0,W,H);
+  g.fillStyle='#ff6a2b';g.fillRect(W/2-1.5,0,3,H);
+  g.beginPath();g.moveTo(W/2-7,0);g.lineTo(W/2+7,0);g.lineTo(W/2,8);g.fill()}
+const ro=new ResizeObserver(drawRuler);ro.observe(rw);
+let drag=null;
+rw.addEventListener('pointerdown',e=>{if(!v.src)return;rw.setPointerCapture(e.pointerId);drag={x:e.clientX,p:pos};v.pause()});
+rw.addEventListener('pointermove',e=>{if(drag)seek(drag.p-(e.clientX-drag.x)/PX/1000)});
+const end=()=>drag=null;rw.addEventListener('pointerup',end);rw.addEventListener('pointercancel',end);
+rw.addEventListener('wheel',e=>{if(!v.src)return;e.preventDefault();nudge(Math.sign(e.deltaY||e.deltaX))},{passive:false});
+
+function hold(sel,fn){document.querySelectorAll(sel).forEach(b=>{let t,iv;const go=()=>fn(b);
+  b.addEventListener('click',e=>{if(e.detail===0)go()});
+  b.addEventListener('pointerdown',()=>{go();t=setTimeout(()=>iv=setInterval(go,70),400)});
+  const stop=()=>{clearTimeout(t);clearInterval(iv)};['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop))})}
+hold('[data-ms]',b=>nudge(+b.dataset.ms));
+hold('[data-fr]',b=>frame(+b.dataset.fr));
+
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;pos=0;t0=null;fpsSamples=[];v.src=URL.createObjectURL(f);$('#stage').classList.add('on');$('#openTxt').textContent='Cambiar';markTxt();upd()};
+v.addEventListener('timeupdate',()=>{if(!v.paused)upd()});v.addEventListener('seeked',upd);v.addEventListener('loadedmetadata',upd);
+v.addEventListener('play',upd);v.addEventListener('pause',()=>{if(Math.abs(v.currentTime-pos)>.05)pos=Math.round(v.currentTime*1000)/1000;upd()});
+$('#play').onclick=()=>{if(!v.src)return;if(v.paused){v.currentTime=pos;v.play()}else{v.pause();pos=Math.round((hasRVFC?media:v.currentTime)*1000)/1000;upd()}};
+$('#rate').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;v.playbackRate=+b.dataset.r;
+  document.querySelectorAll('#rate button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+fpsIn.onchange=upd;
+$('#scrub').oninput=e=>{if(v.duration)seek(e.target.value/1000*v.duration)};
+function markTxt(){$('#t0').textContent=t0==null?'Marcar apertura de puertas':'Apertura '+clock(t0);$('#t0x').style.display=t0==null?'none':''}
+$('#t0').onclick=()=>{if(!v.src)return;t0=pos;markTxt();upd()};
+$('#t0x').onclick=()=>{t0=null;markTxt();upd()};
+document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+  const k={ArrowRight:()=>nudge(e.shiftKey?10:1),ArrowLeft:()=>nudge(e.shiftKey?-10:-1),ArrowUp:()=>frame(1),ArrowDown:()=>frame(-1),' ':()=>$('#play').click()}[e.key];
+  if(k){k();e.preventDefault()}});
+markTxt();upd();
+let deferred=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#install').style.display=''});
+$('#install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#install').style.display='none'};
+window.addEventListener('appinstalled',()=>{$('#install').style.display='none'});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
