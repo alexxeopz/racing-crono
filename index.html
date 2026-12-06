@@ -125,8 +125,38 @@ details{color:var(--mut);font-size:14px}
 summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
 details ul{margin:4px 0 0;padding-left:18px}
 @media(max-width:380px){.pad5{grid-template-columns:repeat(5,minmax(0,1fr))}.k-ms small{display:none}}
+.openmini{display:none}
+/* Celular girado: todo en una pantalla, sin mover nada */
+@media (orientation:landscape) and (max-height:560px){
+  html,body{height:100%;overflow:hidden}
+  .top,.trial,details{display:none}
+  .app{height:100dvh;max-width:none;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));gap:8px;grid-template-columns:minmax(0,1fr) clamp(250px,34vw,330px);align-items:stretch}
+  .app>section:first-child{display:flex;flex-direction:column;min-height:0}
+  .stage{aspect-ratio:auto;flex:1;min-height:0;border-radius:12px}
+  .ruler{grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;margin-top:6px}
+  .ruler button,.rwrap{min-height:0;height:54px}
+  #scrub{margin:4px 0 0;height:22px}
+  .ov b{font-size:clamp(22px,4.5vh,34px)}
+  .console{position:static;padding:8px;gap:6px;border-radius:14px;overflow:auto;align-content:start}
+  .openmini{display:flex;align-items:center;justify-content:center;min-height:34px;border-radius:10px;background:var(--org);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+  .read{padding:0 2px 4px}
+  .read small{font-size:11px}
+  .big{font-size:clamp(30px,9vh,44px)}
+  .meta{font-size:11px;line-height:1.35}
+  .pad,.pad5,.mark{gap:6px}
+  .pad button,.pad5 button{min-height:40px;font-size:15px}
+  .k-ms small{font-size:10px}
+  .lbl{display:none}
+  .opts{gap:6px}
+  .seg{padding:2px;gap:2px}
+  .seg button{min-height:36px;font-size:12.5px;padding:0 2px;border-radius:8px}
+  .fps{min-height:40px;padding:0 6px;font-size:11px;gap:3px}
+  .fps input{width:36px;font-size:16px}
+  .k-mark,.k-clear{min-height:42px;font-size:15px}
+}
 </style>
 <section class="console" aria-label="Controles">
+  <label class="openmini" for="file">Abrir video</label>
   <div class="read">
     <div><small id="relLbl">Tiempo del video</small><div class="big num" id="rel">00:00.000</div></div>
     <div class="meta">Video <b class="num" id="abs">00:00.000</b><br>Cuadro <b class="num" id="fr">0</b> · <span id="prec" class="num">16,7 ms</span></div>
