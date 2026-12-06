@@ -126,6 +126,7 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
 details ul{margin:4px 0 0;padding-left:18px}
 @media(max-width:380px){.pad5{grid-template-columns:repeat(5,minmax(0,1fr))}.k-ms small{display:none}}
 .openmini{display:none}
+.k-rot{min-height:44px;font-size:15px;color:var(--mut);background:transparent;border:1px solid var(--line)}
 /* Celular girado: todo en una pantalla, sin mover nada */
 @media (orientation:landscape) and (max-height:560px){
   html,body{height:100%;overflow:hidden}
@@ -153,6 +154,7 @@ details ul{margin:4px 0 0;padding-left:18px}
   .fps{min-height:40px;padding:0 6px;font-size:11px;gap:3px}
   .fps input{width:36px;font-size:16px}
   .k-mark,.k-clear{min-height:42px;font-size:15px}
+  .k-rot{min-height:34px;font-size:13px}
 }
 </style>
 <section class="console" aria-label="Controles">
@@ -180,6 +182,7 @@ details ul{margin:4px 0 0;padding-left:18px}
     <button class="k-mark" id="t0">Marcar apertura de puertas</button>
     <button class="k-clear" id="t0x" aria-label="Quitar apertura">Quitar</button>
   </div>
+  <button class="k-rot" id="rot" style="display:none">⟳ Girar pantalla</button>
   <details>
     <summary>Cómo usarla</summary>
     <ul>
@@ -255,7 +258,18 @@ function hold(sel,fn){document.querySelectorAll(sel).forEach(b=>{let t,iv;const 
 hold('[data-ms]',b=>nudge(+b.dataset.ms));
 hold('[data-fr]',b=>frame(+b.dataset.fr));
 
-$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;pos=0;t0=null;fpsSamples=[];v.src=URL.createObjectURL(f);$('#stage').classList.add('on');$('#openTxt').textContent='Cambiar';markTxt();upd()};
+const canRot=!!(screen.orientation&&screen.orientation.lock);
+let locked=false;
+async function goLandscape(){if(!canRot)return false;
+  try{await screen.orientation.lock('landscape');locked=true}catch(_){
+    try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});
+      await screen.orientation.lock('landscape');locked=true}catch(__){locked=false}}
+  rotTxt();return locked}
+async function goPortrait(){try{screen.orientation.unlock()}catch(_){}try{if(document.fullscreenElement)await document.exitFullscreen()}catch(_){}locked=false;rotTxt()}
+function rotTxt(){const b=$('#rot');if(!canRot||!v.src){b.style.display='none';return}b.style.display='';b.textContent=locked?'⟲ Volver a vertical':'⟳ Girar pantalla'}
+$('#rot').onclick=()=>locked?goPortrait():goLandscape();
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&locked){try{screen.orientation.unlock()}catch(_){}locked=false;rotTxt()}});
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;goLandscape();setTimeout(rotTxt,300);pos=0;t0=null;fpsSamples=[];v.src=URL.createObjectURL(f);$('#stage').classList.add('on');$('#openTxt').textContent='Cambiar';markTxt();upd()};
 v.addEventListener('timeupdate',()=>{if(!v.paused)upd()});v.addEventListener('seeked',upd);v.addEventListener('loadedmetadata',upd);
 v.addEventListener('play',upd);v.addEventListener('pause',()=>{if(Math.abs(v.currentTime-pos)>.05)pos=Math.round(v.currentTime*1000)/1000;upd()});
 $('#play').onclick=()=>{if(!v.src)return;if(v.paused){v.currentTime=pos;v.play()}else{v.pause();pos=Math.round((hasRVFC?media:v.currentTime)*1000)/1000;upd()}};
