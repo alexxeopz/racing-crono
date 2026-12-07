@@ -215,7 +215,7 @@ details ul{margin:4px 0 0;padding-left:18px}
       <li>La app cuenta las visitas de forma anónima, sin cookies ni datos personales, para saber cuánta gente la usa. Tus videos nunca salen de tu celular.</li>
     </ul>
   </details>
-  <div class="ver">Racing Crono · versión 8</div>
+  <div class="ver">Racing Crono · versión 9</div>
 </section>
 </main>
 
@@ -331,7 +331,7 @@ const gc=(path,title)=>{let n=0;const go=()=>{try{if(window.goatcounter&&window.
 try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)gc('abierta-desde-icono','Abierta como app instalada')}catch(_){}
 v.addEventListener('loadedmetadata',()=>{gc('video-abierto','Video abierto');
   const pt=v.videoHeight>v.videoWidth;st.classList.toggle('portrait',pt);st.style.setProperty('--ar',(v.videoWidth/v.videoHeight).toFixed(4));
-  resetZoom();if(pt){if(locked)goPortrait()}else goLandscape();setTimeout(rotTxt,300)});
+  resetZoom();goLandscape();setTimeout(rotTxt,300)});
 try{const ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   let closed=false;try{closed=localStorage.getItem('rc_ios_x')==='1'}catch(_){}
