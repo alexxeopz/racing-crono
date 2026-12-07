@@ -56,7 +56,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .app{max-width:1280px;margin:0 auto;padding:12px max(3vw,12px) 28px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:960px){.app{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start}.console{position:sticky;top:76px}}
 .stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;border:1px solid var(--line)}
-.stage video{width:100%;height:100%;object-fit:contain;display:none;transform-origin:50% 50%;will-change:transform}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;transform-origin:50% 50%;will-change:transform}
 .stage.on{touch-action:none;cursor:grab}
 .stage.portrait{aspect-ratio:var(--ar);width:min(100%,calc(70vh * var(--ar)));margin-inline:auto}
 .zoom{position:absolute;top:8px;right:8px;display:none;flex-direction:column;gap:6px;z-index:2}
@@ -215,7 +215,7 @@ details ul{margin:4px 0 0;padding-left:18px}
       <li>La app cuenta las visitas de forma anónima, sin cookies ni datos personales, para saber cuánta gente la usa. Tus videos nunca salen de tu celular.</li>
     </ul>
   </details>
-  <div class="ver">Racing Crono · versión 9</div>
+  <div class="ver">Racing Crono · versión 10</div>
 </section>
 </main>
 
