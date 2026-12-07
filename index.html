@@ -56,7 +56,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
 .app{max-width:1280px;margin:0 auto;padding:12px max(3vw,12px) 28px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:960px){.app{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start}.console{position:sticky;top:76px}}
 .stage{position:relative;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;border:1px solid var(--line)}
-.stage video{width:100%;height:100%;object-fit:contain;display:none}
+.stage video{width:100%;height:100%;object-fit:contain;display:none;transform-origin:50% 50%;will-change:transform}
+.stage.on{touch-action:none;cursor:grab}
+.stage.portrait{aspect-ratio:var(--ar);width:min(100%,calc(70vh * var(--ar)));margin-inline:auto}
+.zoom{position:absolute;top:8px;right:8px;display:none;flex-direction:column;gap:6px;z-index:2}
+.stage.on .zoom{display:flex}
+.zoom button{min-height:40px;width:40px;padding:0;border-radius:10px;background:rgba(0,0,0,.65);color:#fff;font-size:20px;font-weight:700}
+.zoom .zl{font:700 12px/1 "Barlow Condensed",sans-serif;height:24px;min-height:24px;display:grid;place-items:center;color:var(--lime);background:rgba(0,0,0,.65);border-radius:8px}
 .stage.on video{display:block}.stage.on .empty{display:none}
 .empty{text-align:center;padding:20px;color:var(--mut)}
 .empty svg{width:clamp(70px,14vw,110px);height:auto;opacity:.9}
@@ -94,6 +100,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-o
   <div class="stage" id="stage">
     <video id="vid" playsinline muted preload="auto"></video>
     <div class="ov"><b id="ovrel"></b><span id="ovabs"></span></div>
+    <div class="zoom"><button id="zin" aria-label="Acercar">＋</button><span class="zl" id="zl">1×</span><button id="zout" aria-label="Alejar">－</button><button id="zfit" aria-label="Ver completo" style="font-size:15px">⤢</button></div>
     <label class="empty" for="file">
       <svg viewBox="0 0 120 70" aria-hidden="true"><path d="M4 64 L40 14 M30 64 L54 14 M56 64 L68 14 M82 64 L82 14 M108 64 L96 14" stroke="#3a3027" stroke-width="2.5" stroke-linecap="round"/><path d="M12 54 H112" stroke="#f4ede4" stroke-width="3" stroke-dasharray="6 6"/><circle cx="92" cy="22" r="12" fill="none" stroke="#b9f27c" stroke-width="3"/><path d="M92 22 V15" stroke="#ff6a2b" stroke-width="3" stroke-linecap="round"/><rect x="89" y="6" width="6" height="4" rx="1.5" fill="#b9f27c"/></svg>
       <h2>Abre el video de la carrera</h2>
@@ -146,7 +153,7 @@ details ul{margin:4px 0 0;padding-left:18px}
   .top,.trial,details{display:none}
   .app{height:100dvh;max-width:none;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));gap:8px;grid-template-columns:minmax(0,1fr) clamp(250px,34vw,330px);align-items:stretch}
   .app>section:first-child{display:flex;flex-direction:column;min-height:0}
-  .stage{aspect-ratio:auto;flex:1;min-height:0;border-radius:12px}
+  .stage,.stage.portrait{aspect-ratio:auto;flex:1;min-height:0;border-radius:12px;width:100%}
   .ruler{grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;margin-top:6px}
   .ruler button,.rwrap{min-height:0;height:54px}
   #scrub{margin:4px 0 0;height:22px}
@@ -203,11 +210,12 @@ details ul{margin:4px 0 0;padding-left:18px}
       <li>Detén el video en el cuadro donde la puerta empieza a moverse y toca <b>Marcar apertura</b>. Desde ahí el tiempo cuenta desde la apertura.</li>
       <li>Arrastra la regla para moverte milésima a milésima. Las líneas verdes de arriba muestran dónde cambia la imagen.</li>
       <li>El tiempo aparece sobre el video, así sale en tu captura de pantalla.</li>
+      <li>Zoom: usa los botones ＋ y －, junta o separa dos dedos sobre el video, o toca dos veces rápido. Con zoom, arrastra con un dedo para moverte. ⤢ vuelve a ver el video completo.</li>
       <li>Con teclado: ← → 1 milésima, Shift + flecha 10, ↑ ↓ 1 cuadro, espacio reproduce.</li>
       <li>La app cuenta las visitas de forma anónima, sin cookies ni datos personales, para saber cuánta gente la usa. Tus videos nunca salen de tu celular.</li>
     </ul>
   </details>
-  <div class="ver">Racing Crono · versión 7</div>
+  <div class="ver">Racing Crono · versión 8</div>
 </section>
 </main>
 
@@ -284,7 +292,7 @@ async function goPortrait(){try{screen.orientation.unlock()}catch(_){}try{if(doc
 function rotTxt(){const b=$('#rot');if(!canRot||!v.src){b.style.display='none';return}b.style.display='';b.textContent=locked?'⟲ Volver a vertical':'⟳ Girar pantalla'}
 $('#rot').onclick=()=>locked?goPortrait():goLandscape();
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&locked){try{screen.orientation.unlock()}catch(_){}locked=false;rotTxt()}});
-$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;goLandscape();setTimeout(rotTxt,300);pos=0;t0=null;fpsSamples=[];v.src=URL.createObjectURL(f);$('#stage').classList.add('on');$('#openTxt').textContent='Cambiar';markTxt();upd()};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;resetZoom();pos=0;t0=null;fpsSamples=[];v.src=URL.createObjectURL(f);$('#stage').classList.add('on');$('#openTxt').textContent='Cambiar';markTxt();upd()};
 v.addEventListener('timeupdate',()=>{if(!v.paused)upd()});v.addEventListener('seeked',upd);v.addEventListener('loadedmetadata',upd);
 v.addEventListener('play',upd);v.addEventListener('pause',()=>{if(Math.abs(v.currentTime-pos)>.05)pos=Math.round(v.currentTime*1000)/1000;upd()});
 $('#play').onclick=()=>{if(!v.src)return;if(v.paused){v.currentTime=pos;v.play()}else{v.pause();pos=Math.round((hasRVFC?media:v.currentTime)*1000)/1000;upd()}};
@@ -299,9 +307,31 @@ document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target
   const k={ArrowRight:()=>nudge(e.shiftKey?10:1),ArrowLeft:()=>nudge(e.shiftKey?-10:-1),ArrowUp:()=>frame(1),ArrowDown:()=>frame(-1),' ':()=>$('#play').click()}[e.key];
   if(k){k();e.preventDefault()}});
 markTxt();upd();
+
+/* ---------- zoom y movimiento sobre el video ---------- */
+const st=$('#stage');let z=1,tx=0,ty=0;const ptrs=new Map();let pinch=null,lastTap=0;
+function content(){const W=st.clientWidth,H=st.clientHeight,a=(v.videoWidth||16)/(v.videoHeight||9);let dw=W,dh=W/a;if(dh>H){dh=H;dw=H*a}return{W,H,dw,dh}}
+function clampZ(){const c=content();const mx=Math.max(0,(z*c.dw-c.W)/2),my=Math.max(0,(z*c.dh-c.H)/2);tx=Math.min(mx,Math.max(-mx,tx));ty=Math.min(my,Math.max(-my,ty))}
+function applyZ(){clampZ();v.style.transform=z===1?'':`translate(${tx}px,${ty}px) scale(${z})`;$('#zl').textContent=(Math.round(z*10)/10).toString().replace('.',',')+'×'}
+function zoomAt(nz,mx,my){nz=Math.min(8,Math.max(1,nz));tx=mx-(mx-tx)*(nz/z);ty=my-(my-ty)*(nz/z);z=nz;if(z===1){tx=0;ty=0}applyZ()}
+function resetZoom(){z=1;tx=0;ty=0;applyZ()}
+function relP(e){const b=st.getBoundingClientRect();return{x:e.clientX-b.left-b.width/2,y:e.clientY-b.top-b.height/2}}
+st.addEventListener('pointerdown',e=>{if(!v.src||e.target.closest('.zoom'))return;st.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,relP(e));
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z,m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}}
+  else{const now=Date.now(),p=relP(e);if(now-lastTap<300){zoomAt(z>1.2?1:2.5,p.x,p.y);lastTap=0}else lastTap=now}});
+st.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=relP(e),prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,p);
+  if(ptrs.size>=2&&pinch){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    tx+=m.x-pinch.m.x;ty+=m.y-pinch.m.y;pinch.m=m;zoomAt(pinch.z*d/pinch.d,m.x,m.y)}
+  else if(z>1){tx+=p.x-prev.x;ty+=p.y-prev.y;applyZ()}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+st.addEventListener('wheel',e=>{if(!v.src)return;e.preventDefault();const p=relP(e);zoomAt(z*(e.deltaY<0?1.15:1/1.15),p.x,p.y)},{passive:false});
+$('#zin').onclick=()=>zoomAt(z*1.5,0,0);$('#zout').onclick=()=>zoomAt(z/1.5,0,0);$('#zfit').onclick=resetZoom;
+const zro=new ResizeObserver(()=>applyZ());zro.observe(st);
 const gc=(path,title)=>{let n=0;const go=()=>{try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path,title,event:true});else if(n++<8)setTimeout(go,1500)}catch(_){}};go()};
 try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)gc('abierta-desde-icono','Abierta como app instalada')}catch(_){}
-v.addEventListener('loadedmetadata',()=>gc('video-abierto','Video abierto'));
+v.addEventListener('loadedmetadata',()=>{gc('video-abierto','Video abierto');
+  const pt=v.videoHeight>v.videoWidth;st.classList.toggle('portrait',pt);st.style.setProperty('--ar',(v.videoWidth/v.videoHeight).toFixed(4));
+  resetZoom();if(pt){if(locked)goPortrait()}else goLandscape();setTimeout(rotTxt,300)});
 try{const ua=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   let closed=false;try{closed=localStorage.getItem('rc_ios_x')==='1'}catch(_){}
